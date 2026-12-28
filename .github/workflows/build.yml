@@ -1,0 +1,28 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Unpack and get model
+        run: |
+          unzip -o PocoF5.zip
+          curl -fL -o m.zip https://qaihub-public-assets.s3.us-west-2.amazonaws.com/qai-hub-models/models/lama_dilated/releases/v0.63.0/lama_dilated-onnx-float.zip
+          mkdir -p PocoF5/gallery/src/main/assets/lama
+          unzip -j m.zip '*.onnx*' '*.data' -d PocoF5/gallery/src/main/assets/lama || true
+          ls -l PocoF5/gallery/src/main/assets/lama
+          echo "org.gradle.jvmargs=-Xmx4g" >> PocoF5/gradle.properties
+      - name: Build
+        run: gradle -p PocoF5 assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: PocoF5/**/outputs/apk/debug/*.apk
